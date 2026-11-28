@@ -31,6 +31,13 @@ app.use((req, res, next) => {
 const TOKEN   = process.env.TELEGRAM_TOKEN;
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 
+// Telegram-д parse_mode:HTML-ээр явуулдаг тул хэрэглэгчийн бичсэн текст
+// доторх < > & тэмдэгт мессежийг БҮТЭН УНАГААДАГ (400 can't parse entities).
+// Тэр үед захиалга ирснийг хэн ч мэдэхгүй өнгөрнө. Тиймээс заавал цэвэрлэнэ.
+const esc = (v) => String(v == null ? '' : v)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .slice(0, 500);
+
 // ── BOOKING ───────────────────────────────────────────────────────────
 app.post('/api/booking', async (req, res) => {
   const d = req.body;
@@ -39,26 +46,26 @@ app.post('/api/booking', async (req, res) => {
   const msg = `📋 <b>Шинэ захиалга — LFS Shanghai</b>
 
 ——— ЗАХИАЛГА ———
-🛎 <b>Үйлчилгээ:</b> ${d.service || '—'}
-📅 <b>Эхлэх огноо:</b> ${d.start || '—'}
-🌙 <b>Хоног:</b> ${d.days || '—'}
-👥 <b>Хүний тоо:</b> ${d.people || '—'}
-📝 <b>Нэмэлт:</b> ${d.note || '—'}
-📣 <b>Хаанаас мэдсэн:</b> ${d.source || '—'}
+🛎 <b>Үйлчилгээ:</b> ${esc(d.service) || '—'}
+📅 <b>Эхлэх огноо:</b> ${esc(d.start) || '—'}
+🌙 <b>Хоног:</b> ${esc(d.days) || '—'}
+👥 <b>Хүний тоо:</b> ${esc(d.people) || '—'}
+📝 <b>Нэмэлт:</b> ${esc(d.note) || '—'}
+📣 <b>Хаанаас мэдсэн:</b> ${esc(d.source) || '—'}
 
 ——— ХОЛБОО БАРИХ ———
-👤 <b>Нэр:</b> ${d.name || '—'}
-📞 <b>Утас:</b> ${d.phone || '—'}
-📧 <b>И-мэйл:</b> ${d.email || '—'}
-🔗 <b>Social:</b> ${d.social || '—'}
+👤 <b>Нэр:</b> ${esc(d.name) || '—'}
+📞 <b>Утас:</b> ${esc(d.phone) || '—'}${d.roaming ? ' · ✅ роумингтай' : ' · ⚠️ роумингүй'}
+📧 <b>И-мэйл:</b> ${esc(d.email) || '—'}
+💬 <b>Шанхайд холбогдох:</b> ${esc(d.social) || '⚠️ алга'}
 
 ——— БҮРТГЭЛ ———
 ${p.isLoggedIn ? '✅ Бүртгэлтэй хэрэглэгч' : '❌ Бүртгэлгүй'}
-👤 <b>Нэр:</b> ${p.lastName || '—'} ${p.firstName || '—'}
-📞 <b>Утас:</b> ${p.phone || '—'}
-📧 <b>И-мэйл:</b> ${p.email || '—'}
-⚧ <b>Хүйс:</b> ${p.gender || '—'}
-🎂 <b>Төрсөн:</b> ${p.birthday || '—'}`;
+👤 <b>Нэр:</b> ${esc(p.lastName) || '—'} ${esc(p.firstName) || '—'}
+📞 <b>Утас:</b> ${esc(p.phone) || '—'}
+📧 <b>И-мэйл:</b> ${esc(p.email) || '—'}
+⚧ <b>Хүйс:</b> ${esc(p.gender) || '—'}
+🎂 <b>Төрсөн:</b> ${esc(p.birthday) || '—'}`;
 
   try {
     const tg = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
@@ -78,6 +85,38 @@ ${p.isLoggedIn ? '✅ Бүртгэлтэй хэрэглэгч' : '❌ Бүртг
     res.json({ ok: true });
   } catch (err) {
     console.error('[Booking]', err);
+    res.status(500).json({ ok: false });
+  }
+});
+
+// ── ШИНЭ БҮРТГЭЛ ──────────────────────────────────────────────────────
+// Сайт дээр хүн бүртгүүлэхэд мэдэгдэнэ. Захиалга биш тул яаралтай биш,
+// гэхдээ хэн сонирхож байгааг урьдчилан харах боломж өгнө.
+app.post('/api/signup', async (req, res) => {
+  const d = req.body || {};
+  const when = new Date().toLocaleString('sv', { timeZone: 'Asia/Ulaanbaatar' });
+
+  const msg = `👤 <b>Шинэ бүртгэл — LFS Shanghai</b>
+
+🙋 <b>Нэр:</b> ${esc(d.name) || '—'}
+📧 <b>И-мэйл:</b> ${esc(d.email) || '—'}
+🔑 <b>Арга:</b> ${d.method === 'google' ? 'Google' : 'И-мэйл + нууц үг'}
+🕐 <b>Цаг:</b> ${when}`;
+
+  try {
+    const tg = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: CHAT_ID, text: msg, parse_mode: 'HTML' })
+    });
+    if (!tg.ok) {
+      const body = await tg.text().catch(() => '');
+      console.error('[Signup] Telegram failed:', tg.status, body);
+      return res.status(502).json({ ok: false, error: 'telegram_failed' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[Signup]', err);
     res.status(500).json({ ok: false });
   }
 });
@@ -118,6 +157,12 @@ app.get('/api/cron/morning', cronAuth, async (req, res) => {
 
 app.get('/api/cron/report', cronAuth, async (req, res) => {
   await metaHook.sendDailyReport().catch(e => console.error('[DailyReport]', e.message));
+  res.json({ ok: true });
+});
+
+// Хариу өгөөгүй захиалгын өдөр тутмын сануулга (cron-job.org, 09:00 УБ)
+app.get('/api/cron/bookings', cronAuth, async (req, res) => {
+  await lfsBot.checkOpenBookings().catch(e => console.error('[OpenBookings]', e.message));
   res.json({ ok: true });
 });
 

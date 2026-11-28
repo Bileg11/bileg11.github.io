@@ -469,21 +469,42 @@ footer{
                 <label style="font-size:12px;font-weight:600;color:var(--muted2);letter-spacing:.03em;display:block;margin-bottom:6px">УТАС</label>
                 <input class="wiz-input" type="tel" id="b-phone" placeholder="88887777 эсвэл +976 8888 7777" maxlength="15" autocomplete="tel" inputmode="tel" style="font-size:16px">
                 <div class="field-err" id="err-phone">Утасны дугаараа оруулна уу</div>
+                <!-- Роумингтай бол Монголын дугаар Хятадад ч ажиллана. Үүнийг
+                     мэдэх нь чухал: ажиллах эсэхээс нь хамаарч бид утсаар
+                     эсвэл WeChat-ээр холбогдохоо шийднэ. -->
+                <label style="display:flex;align-items:flex-start;gap:9px;margin-top:9px;cursor:pointer">
+                  <input type="checkbox" id="b-roaming" style="width:17px;height:17px;margin-top:1px;flex-shrink:0;accent-color:#0071e3">
+                  <span style="font-size:12.5px;color:var(--muted2);line-height:1.5">
+                    Энэ дугаараа <b>роумингтай</b> авч явна (Хятадад залгахад ажиллана)
+                  </span>
+                </label>
               </div>
               <div>
                 <label style="font-size:12px;font-weight:600;color:var(--muted2);letter-spacing:.03em;display:block;margin-bottom:6px">И-МЭЙЛ</label>
                 <input class="wiz-input" type="email" id="b-email" placeholder="example@gmail.com" autocomplete="email" inputmode="email" style="font-size:16px">
                 <div class="field-err" id="err-email">Зөв и-мэйл хаяг оруулна уу</div>
               </div>
+              <!-- Шанхайд холбогдох арга: Монголын дугаар Хятадад ажиллахгүй,
+                   Messenger/WhatsApp/Telegram бүгд хаалттай. Энэ талбаргүй бол
+                   үйлчлүүлэгч Шанхайд ирмэгц холбоо бүрмөсөн тасардаг. -->
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--muted2);letter-spacing:.03em;display:block;margin-bottom:6px">ШАНХАЙД ХОЛБОГДОХ АРГА</label>
+                <div style="font-size:11.5px;color:var(--muted2);line-height:1.5;margin-bottom:6px">
+                  WeChat ID, Хятадын дугаар эсвэл Facebook холбоос.
+                  Монголын дугаар <b>зөвхөн роуминг асаасан үед</b> Хятадад ажилладаг тул
+                  нөөц суваг заавал хэрэгтэй.
+                </div>
+                <input class="wiz-input" type="text" id="b-social" placeholder="WeChat ID эсвэл facebook.com/username" style="font-size:16px">
+                <div class="field-err" id="err-social">Шанхайд холбогдох нэг арга оруулна уу</div>
+                <div style="font-size:11.5px;color:var(--muted2);line-height:1.5;margin-top:6px">
+                  WeChat байхгүй бол Монголдоо байхдаа суулгаарай. Монголын дугаараар бүртгүүлж болно.
+                </div>
+              </div>
             </div>
             <details class="wiz-extra">
               <summary>Нэмэлт мэдээлэл оруулах <span class="wiz-extra-opt">(заавал биш)</span></summary>
               <div class="wiz-extra-body">
-                <label class="wiz-extra-label">FACEBOOK ЭСВЭЛ INSTAGRAM ХОЛБООС</label>
-                <div class="wiz-extra-hint">Messenger-ээр холбогдоход хялбар болно</div>
-                <input class="wiz-input" type="text" id="b-social" placeholder="facebook.com/username эсвэл instagram.com/username">
-
-                <label class="wiz-extra-label" style="margin-top:16px">НЭМЭЛТ ХҮСЭЛТ</label>
+                <label class="wiz-extra-label">НЭМЭЛТ ХҮСЭЛТ</label>
                 <textarea class="wiz-textarea" id="b-note" placeholder="Тусгай хүсэлт, асуулт байвал бичнэ үү..."></textarea>
               </div>
             </details>
@@ -685,7 +706,7 @@ footer{
               <div style="width:28px;height:28px;border-radius:50%;background:#0071e3;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div>
               <div>
                 <div style="font-size:13px;font-weight:600;color:#1d1d1f;margin-bottom:2px">⚡ 1 цагийн дотор холбогдоно</div>
-                <div style="font-size:12px;color:#6e6e73;line-height:1.5">Facebook Messenger эсвэл и-мэйлээр хариу өгнө.</div>
+                <div style="font-size:12px;color:#6e6e73;line-height:1.5">Messenger, утас эсвэл и-мэйлээр хариу өгнө.</div>
               </div>
             </div>
             <div style="display:flex;gap:14px;align-items:flex-start">
@@ -705,12 +726,24 @@ footer{
           </div>
         </div>
 
-        <!-- Direct contact buttons -->
+        <!-- Захиалгаа лавлах шууд холбоо.
+             m.me нь Facebook хуудас руу биш, ЧАТ руу шууд оруулна.
+             ⚠️ Хятадад Facebook, Messenger, WhatsApp, Telegram бүгд
+             хаалттай тул Шанхайд ирсэн үйлчлүүлэгчид WeChat эсвэл
+             утас л ажиллана. -->
         <div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto 20px">
-          <a href="https://www.facebook.com/profile.php?id=100076380514835" target="_blank"
+          <a href="https://m.me/100076380514835" target="_blank" rel="noopener"
              style="display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 20px;background:#1877f2;color:#fff;border-radius:14px;text-decoration:none;font-size:14px;font-weight:600">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-            Facebook-ээр холбогдох
+            Messenger дээр захиалгаа лавлах
+          </a>
+          <a href="tel:+97677852345"
+             style="display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 20px;background:#f5f5f7;color:#1d1d1f;border-radius:14px;text-decoration:none;font-size:14px;font-weight:600">
+            📞 +976 7785 2345 <span style="font-weight:400;color:#6e6e73;font-size:12px">Монголд</span>
+          </a>
+          <a href="tel:+8613122234554"
+             style="display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 20px;background:#f5f5f7;color:#1d1d1f;border-radius:14px;text-decoration:none;font-size:14px;font-weight:600">
+            📞 +86 131 2223 4554 <span style="font-weight:400;color:#6e6e73;font-size:12px">Шанхайд</span>
           </a>
           <a href="mailto:lfs.shanghai1@gmail.com"
              style="display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 20px;background:#f5f5f7;color:#1d1d1f;border-radius:14px;text-decoration:none;font-size:14px;font-weight:600">
@@ -861,9 +894,12 @@ function validateCurrentStep() {
     if (!name) { showErr('b-name','err-name'); ok = false; } else clearErr('b-name','err-name');
     if (!/^\+?\d{7,14}$/.test(phone)) { showErr('b-phone','err-phone'); ok = false; } else clearErr('b-phone','err-phone');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showErr('b-email','err-email'); ok = false; } else clearErr('b-email','err-email');
+    const social = document.getElementById('b-social').value.trim();
+    if (social.length < 3) { showErr('b-social','err-social'); ok = false; } else clearErr('b-social','err-social');
     if (!ok) return false;
     wizardData.name = name; wizardData.phone = phone; wizardData.email = email;
-    wizardData.social = document.getElementById('b-social').value.trim();
+    wizardData.social = social;
+    wizardData.roaming = document.getElementById('b-roaming').checked;
     wizardData.note   = document.getElementById('b-note').value.trim();
     return true;
   }
@@ -1226,6 +1262,7 @@ window.submitBooking = async function() {
     days:    wizardData.days,
     people:  String(peopleCount),
     social:  document.getElementById('b-social').value.trim()  || '',
+    roaming: document.getElementById('b-roaming').checked,
     group:   String(peopleCount),
     note:    document.getElementById('b-note').value.trim()    || '',
     source:  wizardData.source   || '',

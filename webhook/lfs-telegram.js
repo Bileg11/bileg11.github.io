@@ -689,6 +689,21 @@ async function handleCallback(cb) {
   const msgId = message.message_id;
   await tgAnswer(cbId);
 
+  // ── Сайтын захиалгыг "хаагдсан" болгох (өдөр тутмын сануулгаас) ──
+  if (cmd.startsWith('bkdone_')) {
+    const id = cmd.slice(7);
+    try {
+      await dbLFS.collection('bookings').doc(id).update({
+        status: 'done', done: true, doneAt: new Date().toISOString(), doneBy: 'telegram',
+      });
+      await tgCall('sendMessage', { chat_id: TG_CHAT, text: '✅ Захиалга хаагдлаа.' });
+    } catch (e) {
+      console.error('[bkdone]', e.message);
+      await tgCall('sendMessage', { chat_id: TG_CHAT, text: '⚠️ Хаахад алдаа: ' + e.message });
+    }
+    return;
+  }
+
   // ── Booking confirm/cancel ─────────────────────────────────────
   if (cmd.startsWith('bkc_') || cmd.startsWith('bkx_')) {
     const isConfirm = cmd.startsWith('bkc_');
@@ -1516,6 +1531,79 @@ async function checkApproveReminders() {
   }
 }
 
+// ── ХАРИУ ӨГӨӨГҮЙ ЗАХИАЛГЫН САНУУЛГА ─────────────────────────────
+// Сайтын захиалга Telegram-аар шууд ирдэг ч нэг мессеж анзаарагдалгүй
+// өнгөрөх эрсдэлтэй. 2026-11-28-нд яг тийм тохиолдол гарсан:
+// үйлчлүүлэгч Шанхайд ирсэн, Монголын дугаар нь ажиллахгүй, өөр
+// холбогдох суваг байгаагүй. Тиймээс өдөрт нэг удаа "хаагдаагүй"
+// захиалгыг жагсааж сануулна. Админ панел дээр "✓ Дууссан" дарах,
+// эсвэл энэ мессежийн товчийг дарах үед захиалга хаагдана.
+async function checkOpenBookings() {
+  const DAYS  = 14;
+  const since = new Date(Date.now() - DAYS * 86400000);
+
+  let snap;
+  try {
+    snap = await dbLFS.collection('bookings')
+      .where('createdAt', '>=', since)
+      .orderBy('createdAt', 'desc')
+      .limit(50)
+      .get();
+  } catch (e) {
+    console.error('[OpenBookings]', e.message);
+    await tgSend('⚠️ Захиалгын сануулга ажиллахгүй байна: ' + e.message);
+    return;
+  }
+
+  const open = [];
+  snap.forEach(doc => {
+    const d = doc.data();
+    if (d.status === 'done' || d.done === true) return;
+    open.push({ id: doc.id, ...d });
+  });
+
+  if (!open.length) return;   // чимээгүй: хаагдаагүй захиалга алга
+
+  const hours = (ts) => {
+    const t = ts?.toDate ? ts.toDate() : (ts ? new Date(ts) : null);
+    if (!t) return null;
+    return Math.floor((Date.now() - t.getTime()) / 3600000);
+  };
+
+  // parse_mode:HTML тул хэрэглэгчийн бичсэн < > & заавал цэвэрлэнэ,
+  // үгүй бол сануулга бүхэлдээ илгээгдэхгүй
+  const esc = (v) => String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').slice(0, 200);
+
+  const lines = open.slice(0, 10).map((b, i) => {
+    const h   = hours(b.createdAt);
+    const age = h === null ? '' : h < 24 ? `${h} цагийн өмнө` : `${Math.floor(h / 24)} хоногийн өмнө`;
+    return [
+      `<b>${i + 1}. ${esc(b.name) || 'Нэргүй'}</b>${age ? ' · ' + age : ''}`,
+      `🛎 ${esc(b.service) || '—'}`,
+      `📅 ${esc(b.start) || '—'} · 👥 ${esc(b.people) || '—'}`,
+      `📞 ${esc(b.phone) || '—'}${b.roaming ? ' · роумингтай' : ''}`,
+      `💬 Шанхайд: ${esc(b.social) || '⚠️ алга'}`,
+      `📧 ${esc(b.email) || '—'}`,
+    ].join('\n');
+  });
+
+  const extra = open.length > 10 ? `\n\n…бас ${open.length - 10} захиалга` : '';
+  const text  = `📋 <b>Хариу өгөөгүй захиалга: ${open.length}</b>\n\n`
+              + lines.join('\n\n') + extra
+              + `\n\nХаахдаа доорх товчийг эсвэл админ панелын "✓ Дууссан"-г дарна уу.`;
+
+  // Нэг мөрөнд 2 товч, хамгийн ихдээ 10 захиалга
+  const btns = open.slice(0, 10).map((b, i) => ({ text: `✅ ${i + 1}`, callback_data: `bkdone_${b.id}` }));
+  const rows = [];
+  for (let i = 0; i < btns.length; i += 5) rows.push(btns.slice(i, i + 5));
+
+  await tgCall('sendMessage', {
+    chat_id: TG_CHAT, text, parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: rows },
+  });
+}
+
 // ── WEBHOOK HANDLER ───────────────────────────────────────────────
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(200).send('LFS Bot OK');
@@ -1582,4 +1670,5 @@ module.exports.tgCall                 = tgCall;
 module.exports.tgSend                 = (text) => tgCall('sendMessage', { chat_id: TG_CHAT, text, parse_mode: 'Markdown' });
 module.exports.generateMarketingIdeas = generateMarketingIdeas;
 module.exports.checkApproveReminders  = checkApproveReminders;
+module.exports.checkOpenBookings      = checkOpenBookings;
 module.exports.publishMarketingPost   = publishMarketingPost;

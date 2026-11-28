@@ -414,6 +414,23 @@ onAuthStateChanged(auth, async user => {
 });
 
 // Create empty profile on first login — do NOT auto-fill name from provider
+// Шинэ бүртгэл болсныг Telegram руу мэдэгдэнэ. Хариуг хүлээхгүй:
+// webhook унасан ч бүртгэл саатах ёсгүй.
+function notifySignup(user, method) {
+  try {
+    fetch('https://bileg11-github-io.vercel.app/api/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name:   user.displayName || '',
+        email:  user.email || '',
+        method: method,
+      }),
+      keepalive: true,   // хуудас шилжсэн ч хүсэлт явна
+    }).catch(() => {});
+  } catch (e) { /* чимээгүй */ }
+}
+
 async function ensureProfile(user) {
   const ref  = doc(db, 'users', user.uid);
   const snap = await getDoc(ref);
@@ -424,6 +441,9 @@ async function ensureProfile(user) {
       photoURL:  '', phone: '', birthday: '', gender: '',
       createdAt: Date.now()
     });
+    // Энд ирсэн бол users/{uid} ШИНЭЭР үүссэн гэсэн үг: Google-ээр
+    // анх удаа нэвтэрсэн хэрэглэгч. Давтан нэвтрэхэд мэдэгдэхгүй.
+    notifySignup(user, user.providerData[0]?.providerId === 'google.com' ? 'google' : 'email');
   }
 }
 
@@ -578,6 +598,8 @@ document.getElementById('btnReg').addEventListener('click', async () => {
     // нэргүй эхэлнэ. nav.js мөн displayName-ийг уншдаг.
     try { await updateProfile(res.user, { displayName: name }); }
     catch(pe) { console.warn('updateProfile:', pe); }
+
+    notifySignup({ displayName: name, email: email }, 'email');
 
     // ── И-мэйл баталгаажуулах холбоос (Firebase өөрөө илгээнэ) ──
     // Амжилтгүй болсон ч бүртгэлийг зогсоохгүй: холбоосыг профайл дээрээс
