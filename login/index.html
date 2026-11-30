@@ -313,6 +313,10 @@ window.loaderFallback = true;
           <label>И-мэйл</label>
           <input type="email" id="reg-email" placeholder="example@gmail.com" autocomplete="email">
         </div>
+        <div class="field">
+          <label>Утасны дугаар</label>
+          <input type="tel" id="reg-phone" placeholder="99112233" autocomplete="tel" inputmode="tel">
+        </div>
         <button class="submit-btn" id="btnNext">Үргэлжлүүлэх →</button>
       </div>
 
@@ -407,7 +411,7 @@ onAuthStateChanged(auth, async user => {
   if (registering) return;   // бүртгэлийн урсгал өөрөө чиглүүлнэ
   if (user) {
     try { await ensureProfile(user); } catch(e) { console.warn('profile:', e); }
-    window.location.replace(redirectTo);
+    goAfterLogin();
   } else {
     document.getElementById('loader').classList.add('hidden');
   }
@@ -431,9 +435,18 @@ function notifySignup(user, method) {
   } catch (e) { /* чимээгүй */ }
 }
 
+// Google-ээр нэвтэрсэн хүн бүртгэлийн маягт бөглөдөггүй тул утас хоосон
+// үлддэг. Тиймээс утасгүй бол нүүр рүү биш, профайл руу чиглүүлж бөглүүлнэ.
+let phoneMissing = false;
+
+function goAfterLogin() {
+  window.location.replace(phoneMissing ? '/profile/?need=phone' : redirectTo);
+}
+
 async function ensureProfile(user) {
   const ref  = doc(db, 'users', user.uid);
   const snap = await getDoc(ref);
+  phoneMissing = !(snap.exists() && snap.data().phone);
   if (!snap.exists()) {
     await setDoc(ref, {
       firstName: '', lastName: '',
@@ -450,7 +463,7 @@ async function ensureProfile(user) {
 async function afterLogin(user) {
   logEvent(analytics, 'login', { method: user.providerData[0]?.providerId || 'unknown' });
   await ensureProfile(user);
-  window.location.replace(redirectTo);
+  goAfterLogin();
 }
 
 async function doSocialLogin(provider, btnId) {
@@ -462,7 +475,7 @@ async function doSocialLogin(provider, btnId) {
   try {
     const result = await signInWithPopup(auth, provider);
     await ensureProfile(result.user).catch(e => console.warn('profile:', e));
-    window.location.replace(redirectTo);
+    goAfterLogin();
   } catch(e) {
     console.error('login error:', e.code, e.message);
     // Popup нь утасны Safari болон popup blocker дээр байнга хаагддаг.
@@ -534,6 +547,10 @@ document.getElementById('btnLogin').addEventListener('click', async () => {
 // сануулга гарна.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MIN_PASS = 8;
+// Утас заавал. Монгол (8 орон) ба БНХАУ-ын (+86, 11 орон) дугаарыг хоёуланг
+// нь хүлээн авахын тулд зөвхөн уртыг шалгана. Зай, зураас, хаалтыг хасна.
+const cleanPhone = v => String(v || '').replace(/[\s\-().]/g, '');
+const PHONE_RE   = /^\+?\d{8,15}$/;
 
 function showRegStep(n) {
   [1,2].forEach(k => {
@@ -556,12 +573,15 @@ document.getElementById('btnNext').addEventListener('click', () => {
   if (!name)                 { showMsg('reg-msg','Нэрээ оруулна уу.'); return; }
   if (!email)                { showMsg('reg-msg','И-мэйл хаягаа оруулна уу.'); return; }
   if (!EMAIL_RE.test(email)) { showMsg('reg-msg','И-мэйл хаяг буруу байна. Жишээ: name@example.com'); return; }
+  const phone = cleanPhone(document.getElementById('reg-phone').value);
+  if (!phone)                { showMsg('reg-msg','Утасны дугаараа оруулна уу.'); return; }
+  if (!PHONE_RE.test(phone)) { showMsg('reg-msg','Утасны дугаар буруу байна. Жишээ: 99112233 эсвэл +8613812345678'); return; }
 
   document.getElementById('verifiedEmail').textContent = email;
   showRegStep(2);
   document.getElementById('reg-pass').focus();
 });
-['reg-name','reg-email'].forEach(id =>
+['reg-name','reg-email','reg-phone'].forEach(id =>
   document.getElementById(id).addEventListener('keydown', e => {
     if (e.key === 'Enter') document.getElementById('btnNext').click();
   })
@@ -575,11 +595,16 @@ document.getElementById('btnReg').addEventListener('click', async () => {
   const name  = document.getElementById('reg-name').value.trim();
   const email = document.getElementById('reg-email').value.trim();
   const pass  = document.getElementById('reg-pass').value;
+  const phone = cleanPhone(document.getElementById('reg-phone').value);
   msg_clear('reg-msg');
   if (pass.length < MIN_PASS) { showMsg('reg-msg', `Нууц үг хамгийн багадаа ${MIN_PASS} тэмдэгт байх ёстой.`); return; }
 
   if (!email || !EMAIL_RE.test(email)) {
     showMsg('reg-msg','И-мэйл хаягаа шалгана уу.');
+    showRegStep(1); return;
+  }
+  if (!PHONE_RE.test(phone)) {
+    showMsg('reg-msg','Утасны дугаараа шалгана уу.');
     showRegStep(1); return;
   }
 
@@ -589,7 +614,7 @@ document.getElementById('btnReg').addEventListener('click', async () => {
     const res = await createUserWithEmailAndPassword(auth, email, pass);
     await setDoc(doc(db,'users',res.user.uid), {
       firstName:'', lastName:'', name, email,
-      photoURL:'', phone:'', birthday:'', gender:'', createdAt: Date.now()
+      photoURL:'', phone, birthday:'', gender:'', createdAt: Date.now()
     });
     logEvent(analytics, 'sign_up', { method: 'email' });
 

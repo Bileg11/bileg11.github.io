@@ -258,6 +258,10 @@ window.loaderFallback = true;
           <label>Email</label>
           <input type="email" id="reg-email" placeholder="example@gmail.com" autocomplete="email">
         </div>
+        <div class="field">
+          <label>Phone number</label>
+          <input type="tel" id="reg-phone" placeholder="+976 99112233" autocomplete="tel" inputmode="tel">
+        </div>
         <button class="submit-btn" id="btnSendCode">Send verification code →</button>
       </div>
 
@@ -458,6 +462,10 @@ function vcLoad()   { try { return JSON.parse(sessionStorage.getItem('_vc')||'nu
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MIN_PASS = 8;
+// Phone is required. Length-only check so both Mongolian (8 digits) and
+// Chinese (+86, 11 digits) numbers pass. Spaces, dashes, brackets stripped.
+const cleanPhone = v => String(v || '').replace(/[\s\-().]/g, '');
+const PHONE_RE   = /^\+?\d{8,15}$/;
 
 // EmailJS template "Verification code". The fields sendCode() sends must
 // match the template's variables:
@@ -499,6 +507,9 @@ async function requestCode() {
   if (!name)                { showMsg('reg-msg','Please enter your name.'); return false; }
   if (!email)               { showMsg('reg-msg','Please enter your email address.'); return false; }
   if (!EMAIL_RE.test(email)){ showMsg('reg-msg','That email address looks wrong. Example: name@example.com'); return false; }
+  const phone = cleanPhone(document.getElementById('reg-phone').value);
+  if (!phone)                { showMsg('reg-msg','Please enter your phone number.'); return false; }
+  if (!PHONE_RE.test(phone)) { showMsg('reg-msg','That phone number looks wrong. Example: +976 99112233'); return false; }
 
   if (!VERIFY_TEMPLATE) {
     console.error('VERIFY_TEMPLATE is not set, create the EmailJS code template.');
@@ -568,8 +579,13 @@ document.getElementById('btnReg').addEventListener('click', async () => {
   const name  = document.getElementById('reg-name').value.trim();
   const email = document.getElementById('reg-email').value.trim();
   const pass  = document.getElementById('reg-pass').value;
+  const phone = cleanPhone(document.getElementById('reg-phone').value);
   msg_clear('reg-msg');
   if (pass.length < MIN_PASS) { showMsg('reg-msg', `Password must be at least ${MIN_PASS} characters.`); return; }
+  if (!PHONE_RE.test(phone)) {
+    showMsg('reg-msg','Please check your phone number.');
+    showRegStep(1); return;
+  }
 
   const v = vcLoad();
   if (!v || v.email !== email || Date.now() > v.exp) {
@@ -583,7 +599,7 @@ document.getElementById('btnReg').addEventListener('click', async () => {
     const res = await createUserWithEmailAndPassword(auth, email, pass);
     await setDoc(doc(db,'users',res.user.uid), {
       firstName:'', lastName:'', name, email,
-      photoURL:'', phone:'', birthday:'', gender:'', createdAt: Date.now()
+      photoURL:'', phone, birthday:'', gender:'', createdAt: Date.now()
     });
     sessionStorage.removeItem('_vc');
     logEvent(analytics, 'sign_up', { method: 'email' });
@@ -608,6 +624,7 @@ document.getElementById('btnReg').addEventListener('click', async () => {
 
 document.getElementById('reg-name').addEventListener('keydown',  e => { if(e.key==='Enter') requestCode(); });
 document.getElementById('reg-email').addEventListener('keydown', e => { if(e.key==='Enter') requestCode(); });
+document.getElementById('reg-phone').addEventListener('keydown', e => { if(e.key==='Enter') requestCode(); });
 document.getElementById('verify-code').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('btnVerify').click(); });
 document.getElementById('reg-pass').addEventListener('keydown',  e => { if(e.key==='Enter') document.getElementById('btnReg').click(); });
 

@@ -305,6 +305,12 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--dark2);min-
       <div class="photo-hint" id="hint-photo">Профайл зураг, заавал биш</div>
     </div>
 
+    <!-- Google-ээр нэвтэрсэн, утасгүй хэрэглэгчийг login/ эндээс чиглүүлнэ -->
+    <div id="needPhoneBanner" style="display:none;background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.4);border-radius:12px;padding:14px 16px;margin-bottom:20px;font-size:13.5px;line-height:1.6;color:#ffd68a">
+      <strong style="color:#ff9f0a">📞 Утасны дугаараа оруулна уу.</strong>
+      Захиалга баталгаажуулах, тантай холбогдоход зайлшгүй шаардлагатай.
+    </div>
+
     <div class="section-title">Хувийн мэдээлэл</div>
     <div class="field">
       <label>Username</label>
@@ -508,6 +514,12 @@ function fillForm(p, user) {
   document.getElementById('edit-lastname').value  = p.lastName  || '';
   document.getElementById('edit-firstname').value = p.firstName || '';
   document.getElementById('edit-phone').value     = p.phone     || '';
+  if (new URLSearchParams(location.search).get('need') === 'phone' && !p.phone) {
+    document.getElementById('needPhoneBanner').style.display = 'block';
+    const ph = document.getElementById('edit-phone');
+    ph.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => ph.focus(), 400);
+  }
   if (p.birthday) {
     const bdEl = document.getElementById('edit-birthday');
     bdEl.value = p.birthday;

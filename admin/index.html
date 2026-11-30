@@ -216,6 +216,9 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
     </div>
     <button class="login-btn" id="loginBtn" onclick="doLogin()">Нэвтрэх →</button>
     <div class="login-error" id="loginError">Имэйл эсвэл нууц үг буруу байна.</div>
+    <div style="text-align:center;margin-top:14px">
+      <a href="#" id="forgotLink" onclick="doForgot();return false" style="font-size:13px;color:#888;text-decoration:none">Нууц үгээ мартсан?</a>
+    </div>
   </div>
 </div>
 
@@ -233,6 +236,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
       <button class="tab-btn active" onclick="switchTab('bookings',this)">📋 Захиалгууд</button>
       <button class="tab-btn" onclick="switchTab('calendar',this)">📅 Календар</button>
       <button class="tab-btn" onclick="switchTab('finance',this)">💰 Орлого/Зарлага</button>
+      <button class="tab-btn" onclick="switchTab('users',this)">👥 Хэрэглэгчид</button>
       <button class="tab-btn" onclick="switchTab('reviews',this)">⭐ Үнэлгээ</button>
       <button class="tab-btn" onclick="switchTab('analytics',this)">📊 Analytics</button>
     </div>
@@ -314,6 +318,40 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 
     <!-- ANALYTICS TAB -->
     <!-- REVIEWS TAB -->
+    <div class="tab-content" id="tab-users">
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">Нийт бүртгэлтэй</div>
+          <div class="stat-value blue" id="uStatTotal">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Энэ сар шинээр</div>
+          <div class="stat-value green" id="uStatMonth">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Утас мэдэгдэж буй</div>
+          <div class="stat-value orange" id="uStatPhone">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Захиалга өгсөн</div>
+          <div class="stat-value" id="uStatBooked">—</div>
+        </div>
+      </div>
+
+      <div class="filters">
+        <input class="search-input" type="text" id="userSearch" placeholder="🔍 Нэр, имэйл, утас, username хайх..." oninput="renderUsers()">
+        <select class="filter-select" id="userSort" onchange="renderUsers()">
+          <option value="new">Шинэ нь дээр</option>
+          <option value="old">Хуучин нь дээр</option>
+          <option value="name">Нэрээр</option>
+        </select>
+        <button class="btn" onclick="exportUsersCsv()" style="padding:9px 16px;font-size:13px;background:#86868b">⬇️ CSV татах</button>
+      </div>
+
+      <div class="filter-count" id="userCount" style="margin-bottom:12px"></div>
+      <div id="usersList"><div class="loading-state">Ачаалж байна...</div></div>
+    </div>
+
     <div class="tab-content" id="tab-reviews">
       <div style="background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.4);border-radius:12px;padding:16px 18px;margin-bottom:20px;font-size:13.5px;line-height:1.65;color:#ffd68a">
         <strong style="color:#ff9f0a">⚠️ Зөвхөн бодит үнэлгээ нийтэл.</strong> Зохиосон үнэлгээ нэмбэл Google-ийн rich result
@@ -524,7 +562,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 <script src="/js/toast.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, inMemoryPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, inMemoryPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
 import { getFirestore, collection, getDocs, addDoc, doc, updateDoc, deleteDoc, orderBy, query, serverTimestamp, onSnapshot, limit } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -608,6 +646,28 @@ window.doLogin = async function() {
   }
 };
 
+// FORGOT PASSWORD
+window.doForgot = async function() {
+  const email = (document.getElementById('loginEmail').value || '').trim();
+  const link = document.getElementById('forgotLink');
+  if (!email) {
+    toast('Имэйлээ эхлээд бичнэ үү', 'error');
+    document.getElementById('loginEmail').focus();
+    return;
+  }
+  link.textContent = 'Илгээж байна...';
+  try {
+    await sendPasswordResetEmail(auth, email);
+    toast('Нууц үг сэргээх линк имэйлээр явлаа', 'success', {
+      subtitle: email + ' — Spam хэсгийг бас шалгаарай',
+      duration: 7000
+    });
+  } catch(e) {
+    toast('Илгээж чадсангүй, дахин оролдоно уу', 'error');
+  }
+  link.textContent = 'Нууц үгээ мартсан?';
+};
+
 // LOGOUT
 window.doLogout = () => signOut(auth);
 
@@ -620,7 +680,165 @@ window.switchTab = function(tab, btn) {
     if (tab === 'analytics') renderCharts();
     if (tab === 'finance') loadFinance();
     if (tab === 'calendar') initCalendar();
+    if (tab === 'users') loadUsers();
     if (tab === 'reviews') loadReviews('pending');
+  };
+
+  // ── ХЭРЭГЛЭГЧИД ──
+  // users/{uid} коллекцийг бүхэлд уншина. Үүнийг firestore.rules дээрх
+  // isAdmin() нээж байгаа тул админ л харна. Firebase Auth-ийн өгөгдөл
+  // (и-мэйл баталгаажсан эсэх, хамгийн сүүлд нэвтэрсэн, provider) энд
+  // БАЙХГҮЙ — тэдгээрийг client SDK-аар уншиж чадахгүй, Admin SDK хэрэгтэй.
+  let allUsers = [];
+
+  const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c =>
+    ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+  // mn-MN локаль browser-ээс хамаарч америк хэлбэрт (11/30/2026) унадаг тул
+  // форматыг гараар бүрдүүлнэ.
+  const fmtDate = ts => {
+    const d = ts?.toDate?.() || (typeof ts === 'number' ? new Date(ts) : null);
+    if (!d || isNaN(d)) return '—';
+    const z = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ` +
+           `${z(d.getHours())}:${z(d.getMinutes())}`;
+  };
+  const dateOf = ts => ts?.toDate?.() || (typeof ts === 'number' ? new Date(ts) : null);
+
+  const fullName = u =>
+    [u.lastName, u.firstName].filter(Boolean).join(' ') || u.name || '—';
+
+  window.loadUsers = async function () {
+    const box = document.getElementById('usersList');
+    box.innerHTML = '<div class="loading-state">Ачаалж байна...</div>';
+    try {
+      const snap = await getDocs(collection(db, 'users'));
+      allUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+      // Захиалгууд ачаалагдаагүй байж магадгүй (өөр таб) — хэрэгтэй үед авна
+      if (!allBookings.length) {
+        const bs = await getDocs(collection(db, 'bookings')).catch(() => null);
+        if (bs) allBookings = bs.docs.map(d => ({ id: d.id, ...d.data() }));
+      }
+      updateUserStats();
+      renderUsers();
+    } catch (e) {
+      console.error('loadUsers:', e);
+      box.innerHTML = '<div class="empty-state">Уншиж чадсангүй: ' + escHtml(e.code || e.message) +
+        '<br><span style="font-size:12px;color:var(--muted)">firestore.rules deploy хийгдсэн эсэхийг шалгана уу.</span></div>';
+    }
+  };
+
+  // Бүртгэлийн маягт утас асуудаггүй (login/index.html нэр+и-мэйл+нууц үг л
+  // авдаг) тул users/{uid}.phone ихэвчлэн хоосон байна. Профайл дээрээ
+  // бөглөөгүй бол захиалгаас нь татаж харуулна.
+  function phoneOf(u) {
+    if (u.phone) return { phone: u.phone, from: 'profile' };
+    const b = bookingsOf(u).find(x => x.phone);
+    return b ? { phone: b.phone, from: 'booking' } : { phone: '', from: null };
+  }
+
+  // Хэрэглэгчийн захиалгууд: userId-аар, үгүй бол и-мэйлээр тааруулна
+  function bookingsOf(u) {
+    const mail = (u.email || '').toLowerCase();
+    return allBookings.filter(b =>
+      (b.userId && b.userId === u.uid) ||
+      (mail && (b.email || '').toLowerCase() === mail));
+  }
+
+  function updateUserStats() {
+    const now = new Date();
+    document.getElementById('uStatTotal').textContent = allUsers.length;
+    document.getElementById('uStatMonth').textContent = allUsers.filter(u => {
+      const d = dateOf(u.createdAt);
+      return d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }).length;
+    document.getElementById('uStatPhone').textContent = allUsers.filter(u => phoneOf(u).phone).length;
+    document.getElementById('uStatBooked').textContent =
+      allUsers.filter(u => bookingsOf(u).length).length;
+  }
+
+  window.renderUsers = function () {
+    const q = document.getElementById('userSearch').value.trim().toLowerCase();
+    const sort = document.getElementById('userSort').value;
+
+    let rows = allUsers.filter(u => !q ||
+      fullName(u).toLowerCase().includes(q) ||
+      (u.name || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
+      (u.username || '').toLowerCase().includes(q) ||
+      phoneOf(u).phone.includes(q) ||
+      u.uid.toLowerCase().includes(q));
+
+    if (sort === 'name') rows.sort((a, b) => fullName(a).localeCompare(fullName(b), 'mn'));
+    else rows.sort((a, b) => {
+      const x = dateOf(a.createdAt)?.getTime() || 0;
+      const y = dateOf(b.createdAt)?.getTime() || 0;
+      return sort === 'old' ? x - y : y - x;
+    });
+
+    document.getElementById('userCount').textContent = `${rows.length} хэрэглэгч`;
+
+    if (!rows.length) {
+      document.getElementById('usersList').innerHTML =
+        '<div class="empty-state">Хэрэглэгч олдсонгүй</div>';
+      return;
+    }
+
+    document.getElementById('usersList').innerHTML = rows.map(u => {
+      const bk = bookingsOf(u);
+      const photo = u.photoURL
+        ? `<img src="${escHtml(u.photoURL)}" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover">`
+        : `<div style="width:46px;height:46px;border-radius:50%;background:var(--bg2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--muted)">${escHtml(fullName(u).charAt(0) || '?')}</div>`;
+
+      const field = (label, val) => `
+        <div class="detail-row">
+          <div class="detail-label">${label}</div>
+          <div class="detail-value">${val}</div>
+        </div>`;
+
+      return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:13px;margin-bottom:14px">
+          ${photo}
+          <div style="min-width:0;flex:1">
+            <div style="font-size:15px;font-weight:600">${escHtml(fullName(u))}${u.username ? ` <span style="color:var(--blue);font-weight:400;font-size:13px">@${escHtml(u.username)}</span>` : ''}</div>
+            <div style="font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${escHtml(u.email || '—')}</div>
+          </div>
+          ${bk.length ? `<span class="badge badge-done" style="flex-shrink:0">${bk.length} захиалга</span>` : ''}
+        </div>
+        ${(() => { const p = phoneOf(u); return field('Утас', p.phone
+            ? `<a href="tel:${escHtml(p.phone)}" style="color:var(--blue);text-decoration:none">${escHtml(p.phone)}</a>` +
+              (p.from === 'booking' ? ' <span style="font-size:11.5px;color:var(--muted)">(захиалгаас)</span>' : '')
+            : '—'); })()}
+        ${field('Төрсөн өдөр', escHtml(u.birthday || '—'))}
+        ${field('Хүйс', escHtml(u.gender || '—'))}
+        ${field('Бүртгэсэн', fmtDate(u.createdAt))}
+        ${field('Сүүлд зассан', fmtDate(u.updatedAt))}
+        ${field('UID', `<code style="font-size:11.5px;color:var(--muted)">${escHtml(u.uid)}</code>`)}
+        ${bk.length ? field('Захиалгууд', bk.map(b =>
+            `${escHtml(b.service || '—')}${b.start ? ' · ' + escHtml(b.start) : ''}`).join('<br>')) : ''}
+      </div>`;
+    }).join('');
+  };
+
+  window.exportUsersCsv = function () {
+    if (!allUsers.length) { toast('Татах хэрэглэгч алга', 'error'); return; }
+    const cols = ['uid','username','lastName','firstName','name','email','phone','phoneSource','birthday','gender','createdAt','updatedAt','bookings'];
+    const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [cols.join(',')];
+    allUsers.forEach(u => lines.push(cols.map(c => {
+      if (c === 'createdAt' || c === 'updatedAt') return cell(fmtDate(u[c]));
+      if (c === 'bookings') return cell(bookingsOf(u).length);
+      if (c === 'phone') return cell(phoneOf(u).phone);
+      if (c === 'phoneSource') return cell(phoneOf(u).from || '');
+      return cell(u[c]);
+    }).join(',')));
+    // Excel кирилл буруу уншихгүйн тулд BOM нэмнэ
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `lfs-hereglegchid-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
   };
 
   // ── REVIEWS (модерац) ──
