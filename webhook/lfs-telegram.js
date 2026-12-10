@@ -8,6 +8,7 @@
 
 const fetch  = require('node-fetch');
 const { admin, dbLFS } = require('./firebase');
+const { askGemini } = require('./ai');
 
 const TG_TOKEN   = process.env.TELEGRAM_BOT_TOKEN_LFS || process.env.TELEGRAM_TOKEN;
 const TG_CHAT    = process.env.TELEGRAM_ID            || process.env.TELEGRAM_CHAT_ID;
@@ -185,30 +186,18 @@ async function getShanghaiWeather() {
 async function getShanghaiEvents() {
   if (!GEMINI_KEY) return null;
   try {
-    const ctrl  = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 6000);
     const prompt =
       `Өнөөдрөөс (${todaySH()}) эхлэн ойрын 7 хоногт Шанхай хотод болох томоохон үзэсгэлэн, `
       + `концерт, наадам, спорт, соёлын арга хэмжээ юу байна вэ? Зөвхөн БОДИТ, баталгаатай 3-5 `
       + `арга хэмжээг товч жагсаа: огноо, газрын нэртэй (англи + ханз). Баталгаатай мэдээлэл `
       + `олдохгүй бол "тодорхой томоохон арга хэмжээ алга" гэж бич, бүү зохио.`;
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`,
-      {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          tools:    [{ google_search: {} }],
-        }),
-        signal: ctrl.signal,
-      }
-    );
-    clearTimeout(timer);
-    const d = await r.json();
-    if (d.error) { console.error('[Events]', d.error.message); return null; }
-    const txt = d.candidates?.[0]?.content?.parts?.map(p => p.text).filter(Boolean).join(' ').trim();
-    return txt ? noEmDash(txt) : null;
+    const r = await askGemini({
+      prompt,
+      tools:    [{ google_search: {} }],
+      budgetMs: 6000,
+    });
+    if (r.error) { console.error('[Events]', r.error.message); return null; }
+    return r.text ? noEmDash(r.text) : null;
   } catch (e) { console.error('[Events]', e.message); return null; }
 }
 
@@ -400,28 +389,13 @@ function noEmDash(t) {
     .replace(/:\s*:/g, ':');
 }
 
+// Моделийн сонголт, retry, өөр модель рүү шилжилтийг ai.js хариуцна.
+// Буцах хэлбэрийг (choices[0].message.content) өмнөхтэй адил үлдээв —
+// дуудаж байгаа 4 газрыг хөндөх шаардлагагүй.
 async function aiChat(prompt, { max_tokens = 1500, temperature = 0.85 } = {}) {
-  if (!GEMINI_KEY) return { error: { message: 'GEMINI_API_KEY тохиргоогүй' } };
-  try {
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`,
-      {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({
-          contents:         [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature, maxOutputTokens: max_tokens },
-        }),
-      }
-    );
-    const d = await r.json();
-    if (d.error) return { error: { message: d.error.message } };
-    const content = d.candidates?.[0]?.content?.parts
-      ?.map(p => p.text).filter(Boolean).join('') || '';
-    return { choices: [{ message: { content: noEmDash(content) } }] };
-  } catch (e) {
-    return { error: { message: e.message } };
-  }
+  const r = await askGemini({ prompt, max_tokens, temperature, budgetMs: 8000 });
+  if (r.error) return { error: r.error };
+  return { choices: [{ message: { content: noEmDash(r.text) } }] };
 }
 
 // Marketing caption-ийг хэрэглэгчийн зааврын дагуу AI-аар засна (Phase 2)

@@ -6,13 +6,13 @@
 
 const fetch  = require('node-fetch');
 const { admin, dbLFS, dbPersonal } = require('./firebase');
+const { askGemini } = require('./ai');
 
 // LFS чатбот өгөгдөл → dbLFS
 
 const META_TOKEN   = process.env.ACCESS_TOKEN_META;
 const IG_ID        = process.env.INSTAGRAM_BUSINESS_ID;
 const FB_ID        = process.env.FACEBOOK_PAGE_ID;
-const GH_TOKEN     = process.env.META_BOT_TOKEN || process.env.SYSTEM_USE_TOKEN;
 const GEMINI_KEY   = process.env.GEMINI_API_KEY;
 const VERIFY_TOKEN = process.env.META_WEBHOOK_VERIFY_TOKEN;
 const UID          = process.env.USER_UID;
@@ -143,23 +143,11 @@ async function sendMorningBrief() {
 
     let advice = 'Өнөөдөр нэг жижиг алхам хий — LFS-г өсгөх.';
     if (GEMINI_KEY) {
-      try {
-        const r = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: promptParts }] }],
-              generationConfig: { maxOutputTokens: 150, temperature: 0.8 },
-            }),
-          }
-        );
-        const data  = await r.json();
-        const parts = data.candidates?.[0]?.content?.parts || [];
-        const part  = parts.find(p => !p.thought && p.text) || parts[0];
-        advice = part?.text?.trim() || advice;
-      } catch {}
+      const r = await askGemini({
+        prompt: promptParts, max_tokens: 150, temperature: 0.8, budgetMs: 6000,
+      });
+      if (r.text) advice = r.text;
+      else console.error('[Brief] AI:', r.error?.message);
     }
 
     const now     = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }));
@@ -393,9 +381,6 @@ SKIP ХИЙХГҮЙ (заавал хариулах):
 
 // ── AI REPLY (Gemini flash-latest + profile context) ─────────────
 async function generateReply(userText, history = [], profile = null) {
-  const ctrl = new AbortController();
-  const t    = setTimeout(() => ctrl.abort(), 20000);
-
   // Хэрэглэгчийн профайл context бэлдэнэ
   let profileCtx = '';
   if (profile) {
@@ -408,60 +393,29 @@ async function generateReply(userText, history = [], profile = null) {
   const systemText = profileCtx + LFS_SYSTEM;
 
   try {
-    let raw = null;
+    const contents = [
+      ...history.map(m => ({ role: m.role, parts: [{ text: m.text }] })),
+      { role: 'user', parts: [{ text: userText }] },
+    ];
 
-    if (GEMINI_KEY) {
-      const contents = [
-        ...history.map(m => ({ role: m.role, parts: [{ text: m.text }] })),
-        { role: 'user', parts: [{ text: userText }] },
-      ];
+    // Өмнө нь GEMINI_KEY байхгүй бол GitHub Models руу унах fallback байв.
+    // Тэр үйлчилгээ 2026-07-30-нд бүрмөсөн хаагдсан тул хассан — модель
+    // сонголт, retry, өөр модель рүү шилжилтийг ai.js бүрэн хариуцна.
+    const g = await askGemini({
+      contents,
+      system:      systemText,
+      max_tokens:  2048,
+      temperature: 0.7,
+      budgetMs:    9000,
+    });
+    if (g.error) console.error('[Gemini] API error:', g.error.message);
 
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`,
-        {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemText }] },
-            contents,
-            generationConfig: { maxOutputTokens: 2048, temperature: 0.7 },
-          }),
-          signal: ctrl.signal,
-        }
-      );
-      const d = await r.json();
-      if (d.error) console.error('[Gemini] API error:', JSON.stringify(d.error));
-      const parts = d.candidates?.[0]?.content?.parts || [];
-      const textPart = parts.find(p => !p.thought && p.text) || parts[0];
-      raw = textPart?.text?.trim() || null;
-
-    } else {
-      // GitHub Models fallback
-      const messages = [
-        { role: 'system', content: systemText },
-        ...history.map(m => ({
-          role:    m.role === 'model' ? 'assistant' : 'user',
-          content: m.text,
-        })),
-        { role: 'user', content: userText },
-      ];
-
-      const r = await fetch('https://models.inference.ai.azure.com/chat/completions', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${GH_TOKEN}` },
-        body: JSON.stringify({ model: 'gpt-4o-mini', messages, max_tokens: 400, temperature: 0.7 }),
-        signal: ctrl.signal,
-      });
-      const d = await r.json();
-      raw = d.choices?.[0]?.message?.content?.trim() || null;
-    }
-
-    clearTimeout(t);
+    const raw = g.text || null;
     if (!raw || raw.trim() === 'SKIP') return null;
     return raw;
 
-  } catch {
-    clearTimeout(t);
+  } catch (e) {
+    console.error('[Gemini]', e.message);
     return null;
   }
 }
