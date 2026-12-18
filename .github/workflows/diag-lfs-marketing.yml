@@ -1,0 +1,12 @@
+name: diag LFS marketing (түр)
+on:
+  push:
+    branches: [diag/lfs-marketing-e2e]
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Marketing endpoint-ийг бодитоор дуудах
+        run: |
+          curl -s -m 120 -w "\nHTTP %{http_code} %{time_total}s\n" "https://bileg11-github-io.vercel.app/api/cron/marketing" \
+            -H "X-Cron-Secret: ${{ secrets.CRON_SECRET }}"
