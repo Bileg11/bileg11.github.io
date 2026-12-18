@@ -1403,7 +1403,7 @@ async function generateMarketingIdeas(slot = 'default', customPrompt = null) {
 
   try {
     // Gemini (GitHub Models retire болсон тул шилжүүлэв) — үнэгүй, GEMINI_API_KEY
-    const data = await aiChat(systemPrompt, { max_tokens: 2500, temperature: 0.85 });
+    const data = await aiChat(systemPrompt, { max_tokens: 3500, temperature: 0.85 });
     if (data.error) {
       console.error('[Marketing] AI error:', data.error.message);
       await tgSend('⚠️ Маркетинг: AI үйлчилгээ хариу алдаатай байна. Хэсэг хүлээгээд дахин /marketing оролдоорой.');
