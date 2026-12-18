@@ -194,7 +194,8 @@ async function getShanghaiEvents() {
     const r = await askGemini({
       prompt,
       tools:    [{ google_search: {} }],
-      budgetMs: 6000,
+      budgetMs: 20000,
+      perTryMs: 15000,
     });
     if (r.error) { console.error('[Events]', r.error.message); return null; }
     return r.text ? noEmDash(r.text) : null;
@@ -392,8 +393,15 @@ function noEmDash(t) {
 // Моделийн сонголт, retry, өөр модель рүү шилжилтийг ai.js хариуцна.
 // Буцах хэлбэрийг (choices[0].message.content) өмнөхтэй адил үлдээв —
 // дуудаж байгаа 4 газрыг хөндөх шаардлагагүй.
-async function aiChat(prompt, { max_tokens = 1500, temperature = 0.85 } = {}) {
-  const r = await askGemini({ prompt, max_tokens, temperature, budgetMs: 8000 });
+// Урт текст (олон пост, JSON) бичихэд 10-20 сек зарцуулдаг тул төсвийг
+// гаралтын хэмжээгээр тогтооно. Хуучин 8с/4с төсөв 3 пост бичиж амждаггүй байв.
+async function aiChat(prompt, { max_tokens = 1500, temperature = 0.85, budgetMs, perTryMs } = {}) {
+  const long = max_tokens >= 2000;
+  const r = await askGemini({
+    prompt, max_tokens, temperature,
+    budgetMs: budgetMs ?? (long ? 45000 : 25000),
+    perTryMs: perTryMs ?? (long ? 22000 : 15000),
+  });
   if (r.error) return { error: r.error };
   return { choices: [{ message: { content: noEmDash(r.text) } }] };
 }
@@ -1395,7 +1403,7 @@ async function generateMarketingIdeas(slot = 'default', customPrompt = null) {
 
   try {
     // Gemini (GitHub Models retire болсон тул шилжүүлэв) — үнэгүй, GEMINI_API_KEY
-    const data = await aiChat(systemPrompt, { max_tokens: 2500, temperature: 0.85 });
+    const data = await aiChat(systemPrompt, { max_tokens: 3500, temperature: 0.85 });
     if (data.error) {
       console.error('[Marketing] AI error:', data.error.message);
       await tgSend('⚠️ Маркетинг: AI үйлчилгээ хариу алдаатай байна. Хэсэг хүлээгээд дахин /marketing оролдоорой.');

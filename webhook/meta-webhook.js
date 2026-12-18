@@ -144,7 +144,7 @@ async function sendMorningBrief() {
     let advice = 'Өнөөдөр нэг жижиг алхам хий — LFS-г өсгөх.';
     if (GEMINI_KEY) {
       const r = await askGemini({
-        prompt: promptParts, max_tokens: 150, temperature: 0.8, budgetMs: 6000,
+        prompt: promptParts, max_tokens: 150, temperature: 0.8, budgetMs: 15000, perTryMs: 8000,
       });
       if (r.text) advice = r.text;
       else console.error('[Brief] AI:', r.error?.message);
@@ -406,7 +406,8 @@ async function generateReply(userText, history = [], profile = null) {
       system:      systemText,
       max_tokens:  2048,
       temperature: 0.7,
-      budgetMs:    9000,
+      budgetMs:    20000,
+      perTryMs:    12000,
     });
     if (g.error) console.error('[Gemini] API error:', g.error.message);
 
