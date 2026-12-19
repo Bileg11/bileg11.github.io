@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrendBox Khovd — Захиалга</title>
+<meta name="description" content="TrendBox Khovd — хүүхдийн trend бараа захиалах">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b0c">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0b0b0c;--card:#16161a;--line:rgba(255,255,255,.1);--text:#f5f5f7;--muted:#9a9aa2;--teal:#2ee6d6;--grad:linear-gradient(90deg,#ff7a45,#ff4f9a);--red:#ff5a5a}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:28px 18px 60px}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.02em}
+.logo b{color:var(--teal)}
+.logo small{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--muted);vertical-align:middle}
+.lead{color:var(--muted);font-size:15px;line-height:1.5;margin:10px 0 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+h2{font-size:15px;font-weight:700;margin-bottom:12px}
+.prod{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.prod:first-of-type{border-top:none}
+.prod .nm{flex:1;font-size:15px;font-weight:600}
+.prod .pr{font-size:13px;color:var(--muted);font-weight:500;margin-top:2px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#202026;color:var(--text);font-size:18px;cursor:pointer}
+.qty span{min-width:20px;text-align:center;font-weight:700}
+.prod.on .nm{color:var(--teal)}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px;font-weight:500}
+input,textarea{width:100%;background:#202026;border:1px solid var(--line);border-radius:12px;padding:13px 14px;color:var(--text);font-size:16px;font-family:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--teal)}
+textarea{min-height:76px;resize:vertical}
+.hp{position:absolute;left:-9999px;opacity:0;height:0}
+.btn{display:block;width:100%;margin-top:18px;padding:16px;border:none;border-radius:999px;background:var(--grad);color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+.btn:disabled{opacity:.55}
+.err{color:var(--red);font-size:14px;margin-top:12px;display:none}
+.small{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+.total{display:flex;justify-content:space-between;font-weight:700;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.done{text-align:center;padding:40px 10px;display:none}
+.done .big{font-size:52px}
+.done h1{font-size:22px;margin:14px 0 8px}
+.done p{color:var(--muted);line-height:1.5}
+.empty{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">Trend<b>Box</b><small>KHOVD</small></div>
+
+  <div id="formWrap">
+    <p class="lead">Авах бараагаа сонгоод нэр, утсаа үлдээгээрэй. Бид тань руу залгаж эсвэл бичиж захиалгыг тань баталгаажуулна.</p>
+
+    <form id="orderForm" novalidate>
+      <div class="card">
+        <h2>Бараа</h2>
+        <div id="prodList"><p class="empty">Ачаалж байна...</p></div>
+        <div class="total" id="totalRow" style="display:none"><span>Нийт</span><span id="totalVal"></span></div>
+        <label for="other">Өөр бараа авмаар байвал энд бичээрэй</label>
+        <input id="other" maxlength="80" placeholder="Жишээ нь: Labubu, цэнхэр өнгө">
+      </div>
+
+      <div class="card">
+        <h2>Холбоо барих</h2>
+        <label for="name">Нэр</label>
+        <input id="name" autocomplete="name" maxlength="60" required>
+        <label for="phone">Утасны дугаар</label>
+        <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="99112233" required>
+        <label for="location">Хаяг (сум, баг, гудамж)</label>
+        <input id="location" maxlength="120" placeholder="Ховд, Жаргалант сум, ...">
+        <label for="note">Нэмэлт тэмдэглэл</label>
+        <textarea id="note" maxlength="500" placeholder="Хэзээ авах, өнгө, хэмжээ гэх мэт"></textarea>
+        <input class="hp" id="company" tabindex="-1" autocomplete="off" aria-hidden="true">
+      </div>
+
+      <button class="btn" id="submitBtn" type="submit">Захиалга илгээх</button>
+      <p class="err" id="err"></p>
+      <p class="small">Таны утасны дугаарыг зөвхөн энэ захиалгын талаар холбогдоход ашиглана.</p>
+    </form>
+  </div>
+
+  <div class="done" id="done">
+    <div class="big">🎉</div>
+    <h1>Захиалга тань ирлээ</h1>
+    <p>Удахгүй тань руу залгана эсвэл бичнэ. Баярлалаа!</p>
+  </div>
+</div>
+
+<script>
+const API = 'https://bileg11-github-io.vercel.app/api/tb';
+const qtys = {};
+let products = [];
+const fmt = n => Number(n || 0).toLocaleString('en-US').replace(/,/g, ' ') + '₮';
+
+function render() {
+  const box = document.getElementById('prodList');
+  if (!products.length) {
+    box.innerHTML = '<p class="empty">Барааны жагсаалт одоогоор хоосон байна. Доор авах бараагаа бичээрэй.</p>';
+    return;
+  }
+  box.innerHTML = '';
+  products.forEach(p => {
+    const q = qtys[p.id] || 0;
+    const row = document.createElement('div');
+    row.className = 'prod' + (q ? ' on' : '');
+    const info = document.createElement('div');
+    info.style.flex = '1';
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = p.name;
+    const pr = document.createElement('div'); pr.className = 'pr';
+    pr.textContent = p.price ? fmt(p.price) : 'Үнийг нь бид хэлж өгнө';
+    if (p.note) pr.textContent += ' · ' + p.note;
+    info.append(nm, pr);
+    const qd = document.createElement('div'); qd.className = 'qty';
+    const minus = document.createElement('button'); minus.type = 'button'; minus.textContent = '−';
+    minus.setAttribute('aria-label', p.name + ' хасах');
+    const val = document.createElement('span'); val.textContent = q;
+    const plus = document.createElement('button'); plus.type = 'button'; plus.textContent = '+';
+    plus.setAttribute('aria-label', p.name + ' нэмэх');
+    minus.onclick = () => { qtys[p.id] = Math.max((qtys[p.id] || 0) - 1, 0); render(); };
+    plus.onclick = () => { qtys[p.id] = Math.min((qtys[p.id] || 0) + 1, 99); render(); };
+    qd.append(minus, val, plus);
+    row.append(info, qd);
+    box.appendChild(row);
+  });
+  const total = products.reduce((s, p) => s + (p.price || 0) * (qtys[p.id] || 0), 0);
+  document.getElementById('totalRow').style.display = total ? 'flex' : 'none';
+  document.getElementById('totalVal').textContent = fmt(total);
+}
+
+fetch(API + '/products').then(r => r.json()).then(j => {
+  products = (j && j.products) || [];
+  const pre = new URLSearchParams(location.search).get('p');
+  if (pre && products.some(p => p.id === pre)) qtys[pre] = 1;
+  render();
+}).catch(() => { products = []; render(); });
+
+document.getElementById('orderForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('err');
+  err.style.display = 'none';
+  const show = (t) => { err.textContent = t; err.style.display = 'block'; };
+
+  const items = products.filter(p => qtys[p.id]).map(p => ({ id: p.id, name: p.name, qty: qtys[p.id] }));
+  const other = document.getElementById('other').value.trim();
+  if (other) items.push({ id: '', name: other, qty: 1 });
+  const name = document.getElementById('name').value.trim();
+  const phone = document.getElementById('phone').value.replace(/\D/g, '').replace(/^976(?=\d{8}$)/, '');
+
+  if (!items.length) return show('Авах бараагаа сонгоно уу.');
+  if (name.length < 2) return show('Нэрээ бичнэ үү.');
+  if (!/^[5-9]\d{7}$/.test(phone)) return show('Утасны дугаараа 8 оронтойгоор бичнэ үү.');
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Илгээж байна...';
+  try {
+    const r = await fetch(API + '/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name, phone, items,
+        location: document.getElementById('location').value.trim(),
+        note: document.getElementById('note').value.trim(),
+        company: document.getElementById('company').value,
+      }),
+    });
+    if (r.status === 429) throw new Error('Хэт олон удаа илгээлээ. Түр хүлээгээд дахин оролдоно уу.');
+    if (!r.ok) throw new Error('Илгээж чадсангүй. Дахин оролдоно уу, эсвэл манай хуудас руу DM бичээрэй.');
+    document.getElementById('formWrap').style.display = 'none';
+    document.getElementById('done').style.display = 'block';
+    window.scrollTo(0, 0);
+  } catch (ex) {
+    show(ex.message);
+    btn.disabled = false; btn.textContent = 'Захиалга илгээх';
+  }
+});
+</script>
+</body>
+</html>

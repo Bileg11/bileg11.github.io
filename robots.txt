@@ -3,5 +3,6 @@ Allow: /
 Disallow: /admin/
 Disallow: /login/
 Disallow: /profile/
+Disallow: /trendbox/
 
 Sitemap: https://lfsshanghai.com/sitemap.xml

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TrendBox — Дашборд</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0b0c">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0b0b0c;--card:#16161a;--card2:#202026;--line:rgba(255,255,255,.1);--text:#f5f5f7;--muted:#9a9aa2;--teal:#2ee6d6;--grad:linear-gradient(90deg,#ff7a45,#ff4f9a);--red:#ff5a5a;--green:#3ddc84;--amber:#ffb340;--blue:#5aa9ff}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;min-height:100vh;font-size:15px}
+button,input,select,textarea{font-family:inherit;font-size:15px;color:var(--text)}
+input,select,textarea{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--teal)}
+textarea{min-height:70px;resize:vertical}
+.btn{border:none;border-radius:999px;padding:11px 16px;font-weight:700;cursor:pointer;background:var(--card2);border:1px solid var(--line)}
+.btn.main{background:var(--grad);border:none;color:#fff}
+.btn.teal{background:var(--teal);color:#062a27;border:none}
+.btn.sm{padding:7px 12px;font-size:13px}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.5}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 90px}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.02em}
+.logo b{color:var(--teal)}
+.logo small{font-size:10px;letter-spacing:.14em;color:var(--muted);margin-left:5px;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.login{max-width:360px;margin:12vh auto 0;padding:0 18px}
+.login .card{padding:22px}
+.login label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+@media(min-width:620px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat .v{font-size:22px;font-weight:800;margin-top:4px}
+.stat .l{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.tab{white-space:nowrap}
+.tab.on{background:var(--teal);color:#062a27;border-color:var(--teal)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.chip{white-space:nowrap;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;cursor:pointer}
+.chip.on{border-color:var(--teal);color:var(--teal)}
+.order{border-left:4px solid var(--line)}
+.order .hd{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.order .nm{font-weight:700;font-size:16px}
+.order .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.order .items{margin:10px 0;font-size:14px;line-height:1.6}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row > *{flex:1;min-width:120px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card2);white-space:nowrap}
+.links a{color:var(--teal);text-decoration:none;font-weight:600;margin-right:12px;font-size:14px}
+.f label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12px;border-top:none}
+.ok{color:var(--green)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--teal);color:#062a27;font-weight:700;padding:12px 18px;border-radius:999px;display:none;z-index:50;max-width:90vw;text-align:center}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center;z-index:40}
+.modal .sheet{background:var(--card);border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:600px;max-height:88vh;overflow:auto}
+.modal pre{white-space:pre-wrap;background:var(--card2);border-radius:10px;padding:12px;font-family:inherit;font-size:14px;margin:10px 0}
+.fab{position:fixed;right:18px;bottom:22px;width:56px;height:56px;border-radius:50%;background:var(--grad);border:none;color:#fff;font-size:28px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:pointer;z-index:30}
+.hidden{display:none!important}
+.prodrow{display:grid;grid-template-columns:1fr 110px 40px;gap:6px;margin-bottom:6px;align-items:center}
+.prodrow .note{grid-column:1 / 3}
+.check{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.check input{width:auto}
+</style>
+</head>
+<body>
+
+<div class="login" id="loginView">
+  <div class="logo" style="margin-bottom:14px">Trend<b>Box</b><small>KHOVD</small></div>
+  <div class="card">
+    <div style="font-weight:700">Дашборд руу нэвтрэх</div>
+    <div class="small muted" style="margin-top:4px">LFS админы и-мэйл, нууц үгээрээ</div>
+    <label for="em">И-мэйл</label><input id="em" type="email" autocomplete="username">
+    <label for="pw">Нууц үг</label><input id="pw" type="password" autocomplete="current-password">
+    <button class="btn main" style="width:100%;margin-top:16px" id="loginBtn">Нэвтрэх</button>
+    <div class="small" style="color:var(--red);margin-top:10px" id="loginErr"></div>
+  </div>
+</div>
+
+<div class="wrap hidden" id="app">
+  <div class="top">
+    <div class="logo">Trend<b>Box</b><small>KHOVD</small></div>
+    <div><button class="btn sm" id="refreshBtn">↻</button> <button class="btn sm" id="logoutBtn">Гарах</button></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs">
+    <button class="btn sm tab on" data-tab="orders">Захиалга</button>
+    <button class="btn sm tab" data-tab="demand">Эрэлт</button>
+    <button class="btn sm tab" data-tab="delivery">Хүргэлт</button>
+    <button class="btn sm tab" data-tab="products">Бараа</button>
+  </div>
+
+  <!-- ЗАХИАЛГА -->
+  <section id="tab-orders">
+    <input id="search" placeholder="Нэр, утас, бараагаар хайх" style="margin-bottom:8px">
+    <div class="chips" id="chips"></div>
+    <div id="orderList"></div>
+    <button class="btn sm" id="csvBtn" style="margin-top:6px">CSV татах</button>
+  </section>
+
+  <!-- ЭРЭЛТ -->
+  <section id="tab-demand" class="hidden">
+    <div class="card">
+      <div style="font-weight:700">Бараа бүрийн эрэлт</div>
+      <div class="small muted" style="margin:4px 0 8px">Нэг бараанд 3 хүн урьдчилгаа төлбөл захиалахад бэлэн гэж үзнэ.</div>
+      <table><thead><tr><th>Бараа</th><th>Хүсэлт</th><th>Урьдчилгаа</th><th></th></tr></thead><tbody id="demandBody"></tbody></table>
+    </div>
+  </section>
+
+  <!-- ХҮРГЭЛТ -->
+  <section id="tab-delivery" class="hidden">
+    <div class="card">
+      <div style="font-weight:700">Хүргэлтэд бэлэн (Ховдод ирсэн)</div>
+      <div class="small muted" style="margin:4px 0 8px">Сонгоод нэг мессеж болгон хүргэгч рүү явуулна.</div>
+      <div id="readyList"></div>
+      <div class="row"><button class="btn teal" id="batchBtn">Сонгосныг хүргэгчид өгөх</button></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700">Хүргэгчид</div>
+      <div class="small muted" style="margin:4px 0 8px">Такси, хүргэлтийн жолооч, Монгол шуудангийн салбар гэх мэт. Зөвхөн чамд харагдана.</div>
+      <div id="courierList"></div>
+      <div class="row"><button class="btn sm" id="addCourier">+ Хүргэгч нэмэх</button><button class="btn sm teal" id="saveCouriers">Хадгалах</button></div>
+    </div>
+    <div class="card small muted" style="line-height:1.6">
+      Ховд руу шууд холбогддог хүргэлтийн API одоогоор алга. Монгол шуудан аймгийн төв рүү 2–4 ажлын өдөрт хүргэдэг (бизнес гэрээ: 7007-8989).
+      Хятадаас Улаанбаатар хүртэлх каргог huch.mn-ийн API-аар хянах боломжтой, гэхдээ бүртгүүлэх хэрэгтэй.
+    </div>
+  </section>
+
+  <!-- БАРАА -->
+  <section id="tab-products" class="hidden">
+    <div class="card">
+      <div style="font-weight:700">Бараа</div>
+      <div class="small muted" style="margin:4px 0 10px">Үнээ хоосон орхивол формд "Үнийг нь бид хэлж өгнө" гэж гарна. Идэвхгүй бараа формд харагдахгүй.</div>
+      <div id="prodEdit"></div>
+      <div class="row"><button class="btn sm" id="addProd">+ Бараа нэмэх</button><button class="btn sm teal" id="saveProds">Хадгалах</button></div>
+      <div class="small muted" style="margin-top:12px">Захиалгын формын линк: <span id="formLink"></span></div>
+    </div>
+  </section>
+</div>
+
+<button class="fab hidden" id="fab" aria-label="Захиалга нэмэх">+</button>
+
+<!-- Гараар нэмэх -->
+<div class="modal" id="addModal"><div class="sheet f">
+  <div style="font-weight:700;font-size:17px">Захиалга нэмэх</div>
+  <label for="pasteBox">DM, коммент-оо энд хуулж тавь (дугаарыг нь өөрөө олно)</label>
+  <textarea id="pasteBox" placeholder="Сайн байна уу, Ultraman карт 2 авъя. 99112233"></textarea>
+  <label for="aName">Нэр</label><input id="aName" maxlength="60">
+  <label for="aPhone">Утас</label><input id="aPhone" type="tel" inputmode="numeric">
+  <label for="aItems">Бараа (таслалаар, "x2" гэж тоог нь)</label><input id="aItems" placeholder="Ultraman карт x2, Popit">
+  <label for="aLoc">Хаяг</label><input id="aLoc" maxlength="120">
+  <div class="row">
+    <div><label for="aSrc">Хаанаас</label><select id="aSrc"><option value="dm">DM</option><option value="comment">Коммент</option><option value="phone">Утас</option><option value="other">Бусад</option></select></div>
+    <div><label for="aDep">Урьдчилгаа ₮</label><input id="aDep" inputmode="numeric"></div>
+  </div>
+  <label for="aNote">Тэмдэглэл</label><textarea id="aNote"></textarea>
+  <div class="row" style="margin-top:14px"><button class="btn" id="aCancel">Болих</button><button class="btn main" id="aSave">Нэмэх</button></div>
+</div></div>
+
+<!-- Хүргэлтийн мессеж -->
+<div class="modal" id="shipModal"><div class="sheet f">
+  <div style="font-weight:700;font-size:17px">Хүргэгчид явуулах</div>
+  <label for="shipCourier">Хүргэгч</label><select id="shipCourier"></select>
+  <pre id="shipText"></pre>
+  <div class="row">
+    <button class="btn" id="shipCopy">Хуулах</button>
+    <a class="btn" id="shipSms" style="text-align:center;text-decoration:none">SMS</a>
+    <a class="btn" id="shipTg" style="text-align:center;text-decoration:none" target="_blank" rel="noopener">Telegram</a>
+  </div>
+  <div class="small muted" style="margin-top:10px">Явуулсныхаа дараа доорхыг дарвал захиалгууд "Хүргэгчид өгсөн" болно.</div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="shipCancel">Болих</button><button class="btn main" id="shipDone">Явуулсан</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
+
+const API = 'https://bileg11-github-io.vercel.app/api/tb';
+const ADMIN = 'amarsaikhanbileg@gmail.com';
+const app = initializeApp({
+  apiKey: "AIzaSyDixZdKwlrixRFokERCMQ5Ld1BMkhUttCQ",
+  authDomain: "lfs-shanghai.firebaseapp.com",
+  projectId: "lfs-shanghai",
+  appId: "1:337508244675:web:f47b7e14417a0f1d129676"
+});
+const auth = getAuth(app);
+
+const ST = {
+  new:        { t: 'Шинэ',              c: 'var(--blue)' },
+  confirmed:  { t: 'Баталсан',          c: 'var(--teal)' },
+  deposit:    { t: 'Урьдчилгаа төлсөн', c: 'var(--green)' },
+  ordered:    { t: 'Захиалсан',         c: 'var(--amber)' },
+  shipping:   { t: 'Замд',              c: 'var(--amber)' },
+  arrived:    { t: 'Ховдод ирсэн',      c: '#ff7a45' },
+  delivering: { t: 'Хүргэгчид өгсөн',   c: '#ff4f9a' },
+  done:       { t: 'Дууссан',           c: 'var(--muted)' },
+  cancelled:  { t: 'Цуцалсан',          c: 'var(--red)' },
+};
+const ACTIVE = ['new', 'confirmed', 'deposit', 'ordered', 'shipping', 'arrived', 'delivering'];
+const PAID_UP = ['deposit', 'ordered', 'shipping', 'arrived', 'delivering', 'done'];
+
+let orders = [], products = [], couriers = [];
+let filter = 'active', knownIds = null, shipIds = [];
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n || 0).toLocaleString('en-US').replace(/,/g, ' ') + '₮';
+const received = (o) => (o.deposit || 0) + (o.paid || 0);
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return el;
+}
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => el.style.display = 'none', 2600); }
+
+async function api(path, opts = {}) {
+  const token = await auth.currentUser.getIdToken();
+  const r = await fetch(API + path, {
+    method: opts.method || 'GET',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+// ── НЭВТРЭХ ────────────────────────────────────────────────────
+$('loginBtn').onclick = async () => {
+  $('loginErr').textContent = '';
+  $('loginBtn').disabled = true;
+  try { await signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value); }
+  catch (e) { $('loginErr').textContent = 'Нэвтэрч чадсангүй. И-мэйл, нууц үгээ шалгана уу.'; }
+  $('loginBtn').disabled = false;
+};
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+$('logoutBtn').onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, (u) => {
+  const ok = u && (u.email || '').toLowerCase() === ADMIN;
+  if (u && !ok) { signOut(auth); return; }
+  $('loginView').classList.toggle('hidden', !!ok);
+  $('app').classList.toggle('hidden', !ok);
+  $('fab').classList.toggle('hidden', !ok);
+  if (ok) { loadAll(); clearInterval(window._poll); window._poll = setInterval(loadOrders, 30000); }
+  else clearInterval(window._poll);
+});
+
+async function loadAll() {
+  await Promise.all([loadOrders(), loadProducts(), loadCouriers()]);
+}
+async function loadOrders() {
+  try {
+    const j = await api('/admin/orders');
+    orders = j.orders || [];
+    const ids = new Set(orders.map(o => o.id));
+    if (knownIds) {
+      const fresh = orders.filter(o => !knownIds.has(o.id));
+      if (fresh.length) { toast(`🧸 ${fresh.length} шинэ захиалга ирлээ`); if (navigator.vibrate) navigator.vibrate(200); }
+    }
+    knownIds = ids;
+    renderAll();
+  } catch (e) { toast('Захиалга ачаалж чадсангүй: ' + e.message); }
+}
+async function loadProducts() { try { products = (await api('/admin/products')).products || []; renderProducts(); } catch (e) {} }
+async function loadCouriers() { try { couriers = (await api('/admin/couriers')).couriers || []; renderCouriers(); } catch (e) {} }
+$('refreshBtn').onclick = loadAll;
+
+// ── ТАБ ────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + b.dataset.tab));
+});
+
+function renderAll() { renderStats(); renderChips(); renderOrders(); renderDemand(); renderReady(); }
+
+function renderStats() {
+  const live = orders.filter(o => o.status !== 'cancelled');
+  const recv = live.reduce((s, o) => s + received(o), 0);
+  const due = orders.filter(o => ACTIVE.includes(o.status)).reduce((s, o) => s + Math.max((o.total || 0) - received(o), 0), 0);
+  const cards = [
+    ['Шинэ', orders.filter(o => o.status === 'new').length],
+    ['Явж буй', orders.filter(o => ACTIVE.includes(o.status)).length],
+    ['Орсон мөнгө', fmt(recv)],
+    ['Авах үлдэгдэл', fmt(due)],
+  ];
+  $('stats').replaceChildren(...cards.map(([l, v]) => h('div', { class: 'stat' }, h('div', { class: 'l' }, l), h('div', { class: 'v' }, v))));
+}
+
+function renderChips() {
+  const all = [['active', 'Идэвхтэй'], ['all', 'Бүгд'], ...Object.entries(ST).map(([k, v]) => [k, v.t])];
+  $('chips').replaceChildren(...all.map(([k, t]) => {
+    const n = k === 'all' ? orders.length : k === 'active' ? orders.filter(o => ACTIVE.includes(o.status)).length : orders.filter(o => o.status === k).length;
+    return h('span', { class: 'chip' + (filter === k ? ' on' : ''), onclick: () => { filter = k; renderChips(); renderOrders(); } }, `${t} ${n}`);
+  }));
+}
+
+const itemsText = (o) => (o.items || []).map(it => `${it.name} ×${it.qty}`).join(', ');
+
+function renderOrders() {
+  const q = $('search').value.trim().toLowerCase();
+  const list = orders.filter(o =>
+    (filter === 'all' || (filter === 'active' ? ACTIVE.includes(o.status) : o.status === filter)) &&
+    (!q || [o.name, o.phone, itemsText(o), o.location, o.note].join(' ').toLowerCase().includes(q)));
+  if (!list.length) { $('orderList').replaceChildren(h('div', { class: 'card muted' }, 'Захиалга алга.')); return; }
+  $('orderList').replaceChildren(...list.map(orderCard));
+  if (location.hash) { const el = document.getElementById('o-' + location.hash.slice(1)); if (el) el.scrollIntoView(); }
+}
+$('search').oninput = renderOrders;
+
+function orderCard(o) {
+  const st = ST[o.status] || ST.new;
+  const sel = h('select', { onchange: (e) => patch(o, { status: e.target.value }) },
+    ...Object.entries(ST).map(([k, v]) => h('option', { value: k, selected: k === o.status ? 'selected' : false }, v.t)));
+  const dep = h('input', { inputmode: 'numeric', value: o.deposit || '', placeholder: '0' });
+  const paid = h('input', { inputmode: 'numeric', value: o.paid || '', placeholder: '0' });
+  const total = h('input', { inputmode: 'numeric', value: o.total || '', placeholder: '0' });
+  const note = h('textarea', {}, o.note || '');
+  const date = new Date(o.createdAt).toLocaleString('mn-MN', { timeZone: 'Asia/Ulaanbaatar', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const src = { form: 'Вэб форм', dm: 'DM', comment: 'Коммент', phone: 'Утас', other: 'Бусад' }[o.source] || o.source;
+  const left = Math.max((o.total || 0) - received(o), 0);
+  return h('div', { class: 'card order', id: 'o-' + o.id, style: `border-left-color:${st.c}` },
+    h('div', { class: 'hd' },
+      h('div', {}, h('div', { class: 'nm' }, o.name), h('div', { class: 'meta' }, `${date} · ${src}`)),
+      h('span', { class: 'badge', style: `color:${st.c}` }, st.t)),
+    h('div', { class: 'links', style: 'margin-top:8px' },
+      h('a', { href: 'tel:' + o.phone }, '📞 ' + o.phone),
+      h('a', { href: 'sms:' + o.phone }, 'SMS'),
+      h('a', { href: '#', onclick: (e) => { e.preventDefault(); navigator.clipboard.writeText(o.phone); toast('Дугаар хуулагдлаа'); } }, 'Хуулах')),
+    h('div', { class: 'items' }, itemsText(o) || '—', o.location ? h('div', { class: 'muted small' }, '📍 ' + o.location) : null,
+      o.total ? h('div', { class: 'small' }, `Нийт ${fmt(o.total)} · Орсон ${fmt(received(o))}`, left ? h('span', { style: 'color:var(--amber)' }, ` · Үлдэгдэл ${fmt(left)}`) : h('span', { class: 'ok' }, ' · Бүрэн')) : null,
+      o.courier ? h('div', { class: 'muted small' }, '🚚 ' + o.courier) : null),
+    h('div', { class: 'f' }, h('label', {}, 'Төлөв'), sel),
+    h('div', { class: 'row f' },
+      h('div', {}, h('label', {}, 'Нийт ₮'), total),
+      h('div', {}, h('label', {}, 'Урьдчилгаа ₮'), dep),
+      h('div', {}, h('label', {}, 'Үлдэгдэл төлсөн ₮'), paid)),
+    h('div', { class: 'f' }, h('label', {}, 'Тэмдэглэл'), note),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn sm teal', onclick: () => patch(o, { total: total.value, deposit: dep.value, paid: paid.value, note: note.value }) }, 'Хадгалах'),
+      h('button', { class: 'btn sm', onclick: () => openShip([o.id]) }, '🚚 Хүргэгчид'),
+      h('button', { class: 'btn sm danger', onclick: () => del(o) }, 'Устгах')));
+}
+
+async function patch(o, body) {
+  try {
+    const j = await api('/admin/orders/' + o.id, { method: 'PATCH', body });
+    Object.assign(o, j.order); renderAll(); toast('Хадгаллаа');
+  } catch (e) { toast('Хадгалж чадсангүй: ' + e.message); }
+}
+async function del(o) {
+  if (!confirm(`${o.name}-ийн захиалгыг устгах уу?`)) return;
+  try { await api('/admin/orders/' + o.id, { method: 'DELETE' }); orders = orders.filter(x => x.id !== o.id); renderAll(); }
+  catch (e) { toast('Устгаж чадсангүй'); }
+}
+
+// ── ЭРЭЛТ ──────────────────────────────────────────────────────
+function renderDemand() {
+  const m = {};
+  orders.filter(o => o.status !== 'cancelled').forEach(o => (o.items || []).forEach(it => {
+    const k = it.name.trim().toLowerCase();
+    m[k] = m[k] || { name: it.name, want: 0, paid: 0 };
+    m[k].want += it.qty;
+    if (PAID_UP.includes(o.status) || (o.deposit || 0) > 0) m[k].paid += it.qty;
+  }));
+  const rows = Object.values(m).sort((a, b) => b.paid - a.paid || b.want - a.want);
+  $('demandBody').replaceChildren(...(rows.length ? rows.map(r => h('tr', {},
+    h('td', {}, r.name), h('td', {}, r.want), h('td', {}, r.paid),
+    h('td', {}, r.paid >= 3 ? h('span', { class: 'badge ok' }, 'Захиалж болно') : h('span', { class: 'small muted' }, `${3 - r.paid} дутуу`))))
+    : [h('tr', {}, h('td', { colspan: 4, class: 'muted' }, 'Одоогоор хоосон'))]));
+}
+
+// ── ХҮРГЭЛТ ────────────────────────────────────────────────────
+function renderReady() {
+  const ready = orders.filter(o => o.status === 'arrived');
+  $('readyList').replaceChildren(...(ready.length ? ready.map(o => h('label', { class: 'check', style: 'margin:8px 0;color:var(--text)' },
+    h('input', { type: 'checkbox', value: o.id, checked: 'checked', class: 'readyChk' }),
+    `${o.name} · ${o.phone} · ${itemsText(o)}`)) : [h('div', { class: 'muted small' }, 'Ховдод ирсэн захиалга алга. Захиалгын төлөвийг "Ховдод ирсэн" болгоход энд гарна.')]));
+}
+$('batchBtn').onclick = () => {
+  const ids = [...document.querySelectorAll('.readyChk:checked')].map(x => x.value);
+  if (!ids.length) return toast('Захиалга сонгоно уу');
+  openShip(ids);
+};
+
+function shipMessage(ids) {
+  const list = ids.map(id => orders.find(o => o.id === id)).filter(Boolean);
+  const lines = list.map((o, i) => {
+    const left = Math.max((o.total || 0) - received(o), 0);
+    return `${i + 1}. ${o.name} — ${o.phone}\n   📍 ${o.location || 'хаяг асуух'}\n   📦 ${itemsText(o)}\n   💵 ${left ? 'Авах мөнгө: ' + fmt(left) : 'Төлбөр бүрэн'}`;
+  });
+  return `TrendBox хүргэлт (${list.length})\n\n${lines.join('\n\n')}`;
+}
+function openShip(ids) {
+  shipIds = ids;
+  const sel = $('shipCourier');
+  sel.replaceChildren(...(couriers.length ? couriers.map((c, i) => h('option', { value: i }, `${c.name}${c.phone ? ' · ' + c.phone : ''}`)) : [h('option', { value: '' }, 'Хүргэгч нэмээгүй байна (Хүргэлт таб)')]));
+  updateShip();
+  $('shipModal').style.display = 'flex';
+}
+function updateShip() {
+  const text = shipMessage(shipIds);
+  $('shipText').textContent = text;
+  const c = couriers[$('shipCourier').value];
+  $('shipSms').href = `sms:${c && c.phone ? c.phone : ''}?&body=${encodeURIComponent(text)}`;
+  $('shipTg').href = `https://t.me/share/url?url=${encodeURIComponent(' ')}&text=${encodeURIComponent(text)}`;
+}
+$('shipCourier').onchange = updateShip;
+$('shipCopy').onclick = () => { navigator.clipboard.writeText($('shipText').textContent); toast('Мессеж хуулагдлаа'); };
+$('shipCancel').onclick = () => { $('shipModal').style.display = 'none'; };
+$('shipDone').onclick = async () => {
+  const c = couriers[$('shipCourier').value];
+  const label = c ? `${c.name}${c.phone ? ' ' + c.phone : ''}` : '';
+  for (const id of shipIds) {
+    const o = orders.find(x => x.id === id);
+    if (o) await patch(o, { status: 'delivering', courier: label });
+  }
+  $('shipModal').style.display = 'none';
+};
+
+function renderCouriers() {
+  $('courierList').replaceChildren(...couriers.map((c, i) => h('div', { class: 'prodrow' },
+    h('input', { value: c.name, placeholder: 'Нэр', oninput: e => c.name = e.target.value }),
+    h('input', { value: c.phone, placeholder: 'Утас', inputmode: 'tel', oninput: e => c.phone = e.target.value }),
+    h('button', { class: 'btn sm danger', onclick: () => { couriers.splice(i, 1); renderCouriers(); } }, '×'),
+    h('input', { class: 'note', value: c.note || '', placeholder: 'Тэмдэглэл (үнэ, бүс)', oninput: e => c.note = e.target.value }))));
+}
+$('addCourier').onclick = () => { couriers.push({ name: '', phone: '', note: '' }); renderCouriers(); };
+$('saveCouriers').onclick = async () => {
+  try { couriers = (await api('/admin/couriers', { method: 'PUT', body: { couriers } })).couriers; renderCouriers(); toast('Хадгаллаа'); }
+  catch (e) { toast('Хадгалж чадсангүй'); }
+};
+
+// ── БАРАА ──────────────────────────────────────────────────────
+function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30); }
+function renderProducts() {
+  $('formLink').textContent = 'lfsshanghai.com/trendbox/';
+  $('prodEdit').replaceChildren(...products.map((p, i) => h('div', { class: 'prodrow' },
+    h('input', { value: p.name || '', placeholder: 'Барааны нэр', oninput: e => p.name = e.target.value }),
+    h('input', { value: p.price || '', placeholder: 'Үнэ ₮', inputmode: 'numeric', oninput: e => p.price = e.target.value }),
+    h('button', { class: 'btn sm danger', onclick: () => { products.splice(i, 1); renderProducts(); } }, '×'),
+    h('input', { class: 'note', value: p.note || '', placeholder: 'Тайлбар (заавал биш)', oninput: e => p.note = e.target.value }),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: p.active !== false ? 'checked' : false, onchange: e => p.active = e.target.checked }), 'Идэвхтэй'))));
+}
+$('addProd').onclick = () => { products.push({ name: '', price: '', note: '', active: true }); renderProducts(); };
+$('saveProds').onclick = async () => {
+  products.forEach(p => { if (!p.id && p.name) p.id = slug(p.name) || undefined; });
+  try { await api('/admin/products', { method: 'PUT', body: { products } }); await loadProducts(); toast('Хадгаллаа'); }
+  catch (e) { toast('Хадгалж чадсангүй'); }
+};
+
+// ── ГАРААР НЭМЭХ ───────────────────────────────────────────────
+$('fab').onclick = () => { ['pasteBox', 'aName', 'aPhone', 'aItems', 'aLoc', 'aDep', 'aNote'].forEach(id => $(id).value = ''); $('addModal').style.display = 'flex'; };
+$('aCancel').onclick = () => { $('addModal').style.display = 'none'; };
+$('pasteBox').oninput = () => {
+  const t = $('pasteBox').value;
+  const m = t.replace(/[\s-]/g, '').match(/(?:\+?976)?([5-9]\d{7})/);
+  if (m && !$('aPhone').value) $('aPhone').value = m[1];
+  if (!$('aNote').value) $('aNote').value = t.slice(0, 500);
+  // Бараа таних: идэвхтэй барааны нэр текстэд байвал
+  if (!$('aItems').value) {
+    const low = t.toLowerCase();
+    const hit = products.filter(p => p.name && low.includes(p.name.toLowerCase().split(' ')[0]));
+    if (hit.length) $('aItems').value = hit.map(p => p.name).join(', ');
+  }
+};
+function parseItems(s) {
+  return s.split(/[,\n]/).map(x => x.trim()).filter(Boolean).map(x => {
+    const m = x.match(/^(.*?)\s*(?:[x×*]\s*(\d+)|(\d+)\s*(?:ш|ширхэг))\s*$/i);
+    const name = (m ? m[1] : x).trim();
+    const qty = m ? parseInt(m[2] || m[3], 10) : 1;
+    const p = products.find(p => p.name && p.name.toLowerCase() === name.toLowerCase());
+    return { id: p ? p.id : '', name: p ? p.name : name, qty, price: p && p.price ? p.price : 0 };
+  });
+}
+$('aSave').onclick = async () => {
+  const phone = $('aPhone').value.replace(/\D/g, '').replace(/^976(?=\d{8}$)/, '');
+  if (!/^[5-9]\d{7}$/.test(phone)) return toast('Утасны дугаар 8 оронтой байх ёстой');
+  const items = parseItems($('aItems').value);
+  const dep = Number($('aDep').value.replace(/\D/g, '')) || 0;
+  try {
+    const j = await api('/admin/orders', { method: 'POST', body: {
+      name: $('aName').value, phone, items, location: $('aLoc').value, note: $('aNote').value,
+      source: $('aSrc').value, deposit: dep, status: dep ? 'deposit' : 'new',
+    } });
+    orders.unshift(j.order); knownIds && knownIds.add(j.id);
+    $('addModal').style.display = 'none'; renderAll(); toast('Нэмэгдлээ');
+  } catch (e) { toast('Нэмж чадсангүй: ' + e.message); }
+};
+
+// ── CSV ────────────────────────────────────────────────────────
+$('csvBtn').onclick = () => {
+  const head = ['Огноо', 'Нэр', 'Утас', 'Бараа', 'Хаяг', 'Төлөв', 'Нийт', 'Урьдчилгаа', 'Үлдэгдэл төлсөн', 'Хүргэгч', 'Эх сурвалж', 'Тэмдэглэл'];
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = orders.map(o => [o.createdAt, o.name, o.phone, itemsText(o), o.location, (ST[o.status] || {}).t, o.total, o.deposit, o.paid, o.courier, o.source, o.note].map(q).join(','));
+  const blob = new Blob(['\ufeff' + [head.map(q).join(','), ...rows].join('\n')], { type: 'text/csv' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: 'trendbox-orders.csv' }); a.click();
+};
+</script>
+</body>
+</html>

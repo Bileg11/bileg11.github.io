@@ -53,4 +53,7 @@ const dbLFS = new Proxy({}, {
   },
 });
 
-module.exports = { admin, dbPersonal, dbLFS };
+// TrendBox админы ID token шалгахад LFS төслийн auth хэрэгтэй.
+const authLFS = () => getLFSApp().auth();
+
+module.exports = { admin, dbPersonal, dbLFS, authLFS };
